@@ -1,0 +1,37 @@
+[1.385s] Invoking command in '/home/joseph/camera_streamer/orin_cam_web': CONDA_PROMPT_MODIFIER=(base) PYTHONPATH=/home/joseph/camera_streamer/orin_cam_web/build/orin_cam_web/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/joseph/camera_streamer/orin_cam_web/install/orin_cam_web/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base build/orin_cam_web build --build-base /home/joseph/camera_streamer/orin_cam_web/build/orin_cam_web/build install --record /home/joseph/camera_streamer/orin_cam_web/build/orin_cam_web/install.log --single-version-externally-managed install_data
+[1.914s] running egg_info
+[1.915s] creating build/orin_cam_web/orin_cam_web.egg-info
+[1.916s] writing build/orin_cam_web/orin_cam_web.egg-info/PKG-INFO
+[1.917s] writing dependency_links to build/orin_cam_web/orin_cam_web.egg-info/dependency_links.txt
+[1.917s] writing entry points to build/orin_cam_web/orin_cam_web.egg-info/entry_points.txt
+[1.917s] writing requirements to build/orin_cam_web/orin_cam_web.egg-info/requires.txt
+[1.918s] writing top-level names to build/orin_cam_web/orin_cam_web.egg-info/top_level.txt
+[1.918s] writing manifest file 'build/orin_cam_web/orin_cam_web.egg-info/SOURCES.txt'
+[1.921s] reading manifest file 'build/orin_cam_web/orin_cam_web.egg-info/SOURCES.txt'
+[1.923s] writing manifest file 'build/orin_cam_web/orin_cam_web.egg-info/SOURCES.txt'
+[1.923s] running build
+[1.923s] running build_py
+[1.924s] creating /home/joseph/camera_streamer/orin_cam_web/build/orin_cam_web/build
+[1.924s] creating /home/joseph/camera_streamer/orin_cam_web/build/orin_cam_web/build/lib
+[1.924s] creating /home/joseph/camera_streamer/orin_cam_web/build/orin_cam_web/build/lib/orin_cam_web
+[1.925s] copying orin_cam_web/__init__.py -> /home/joseph/camera_streamer/orin_cam_web/build/orin_cam_web/build/lib/orin_cam_web
+[1.925s] copying orin_cam_web/orin_cam_web.py -> /home/joseph/camera_streamer/orin_cam_web/build/orin_cam_web/build/lib/orin_cam_web
+[1.925s] running install
+[1.925s] running install_lib
+[1.927s] creating /home/joseph/camera_streamer/orin_cam_web/install/orin_cam_web/lib/python3.10/site-packages/orin_cam_web
+[1.927s] copying /home/joseph/camera_streamer/orin_cam_web/build/orin_cam_web/build/lib/orin_cam_web/__init__.py -> /home/joseph/camera_streamer/orin_cam_web/install/orin_cam_web/lib/python3.10/site-packages/orin_cam_web
+[1.928s] copying /home/joseph/camera_streamer/orin_cam_web/build/orin_cam_web/build/lib/orin_cam_web/orin_cam_web.py -> /home/joseph/camera_streamer/orin_cam_web/install/orin_cam_web/lib/python3.10/site-packages/orin_cam_web
+[1.929s] byte-compiling /home/joseph/camera_streamer/orin_cam_web/install/orin_cam_web/lib/python3.10/site-packages/orin_cam_web/__init__.py to __init__.cpython-310.pyc
+[1.929s] byte-compiling /home/joseph/camera_streamer/orin_cam_web/install/orin_cam_web/lib/python3.10/site-packages/orin_cam_web/orin_cam_web.py to orin_cam_web.cpython-310.pyc
+[1.931s] running install_data
+[1.931s] creating /home/joseph/camera_streamer/orin_cam_web/install/orin_cam_web/share/ament_index
+[1.932s] creating /home/joseph/camera_streamer/orin_cam_web/install/orin_cam_web/share/ament_index/resource_index
+[1.932s] creating /home/joseph/camera_streamer/orin_cam_web/install/orin_cam_web/share/ament_index/resource_index/packages
+[1.932s] copying resource/orin_cam_web -> /home/joseph/camera_streamer/orin_cam_web/install/orin_cam_web/share/ament_index/resource_index/packages
+[1.932s] copying package.xml -> /home/joseph/camera_streamer/orin_cam_web/install/orin_cam_web/share/orin_cam_web
+[1.933s] running install_egg_info
+[1.936s] Copying build/orin_cam_web/orin_cam_web.egg-info to /home/joseph/camera_streamer/orin_cam_web/install/orin_cam_web/lib/python3.10/site-packages/orin_cam_web-0.0.0-py3.10.egg-info
+[1.939s] running install_scripts
+[1.986s] Installing cam_web script to /home/joseph/camera_streamer/orin_cam_web/install/orin_cam_web/lib/orin_cam_web
+[1.986s] writing list of installed files to '/home/joseph/camera_streamer/orin_cam_web/build/orin_cam_web/install.log'
+[2.058s] Invoked command in '/home/joseph/camera_streamer/orin_cam_web' returned '0': CONDA_PROMPT_MODIFIER=(base) PYTHONPATH=/home/joseph/camera_streamer/orin_cam_web/build/orin_cam_web/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/joseph/camera_streamer/orin_cam_web/install/orin_cam_web/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base build/orin_cam_web build --build-base /home/joseph/camera_streamer/orin_cam_web/build/orin_cam_web/build install --record /home/joseph/camera_streamer/orin_cam_web/build/orin_cam_web/install.log --single-version-externally-managed install_data
