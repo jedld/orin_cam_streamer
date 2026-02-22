@@ -25,6 +25,7 @@ setup(
     entry_points={
         'console_scripts': [
             'cam_web = orin_cam_web.cam_web:main',
+            'detector = orin_cam_web.detector:main',
         ],
     },
     
