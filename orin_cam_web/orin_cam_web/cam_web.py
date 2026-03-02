@@ -1417,10 +1417,26 @@ _MCP_TRACE_HTML = r"""<!doctype html>
       }).catch(function(e){ console.warn(e); });
   }
   function clearLog(){
-    if(!confirm("Clear the MCP call log?")) return;
-    fetch("/mcp_api/clear",{method:"POST"}).then(function(){
-      all=[]; expandedSeq=null; render();
-    });
+    if(!confirm("⚠️ Clear the entire MCP call log?\n\nThis will permanently delete all "+all.length+" logged tool calls.\nThis action cannot be undone.")) return;
+    // Pause auto-refresh so it doesn't re-populate immediately
+    if(timer){clearInterval(timer);timer=null;}
+    fetch("/mcp_api/clear",{method:"POST"})
+      .then(function(r){ return r.ok?r.json():Promise.reject(r.statusText); })
+      .then(function(d){
+        all=[]; expandedSeq=null; render();
+        // Show brief "cleared" banner
+        var lbl=document.getElementById("refresh-lbl");
+        lbl.textContent="✓ Log cleared at "+new Date().toLocaleTimeString();
+        lbl.style.color="#27ae60";
+        setTimeout(function(){lbl.style.color="";},4000);
+      })
+      .catch(function(e){
+        alert("Failed to clear log: "+e);
+      })
+      .finally(function(){
+        // Re-enable auto-refresh after a short delay so the empty state persists visually
+        setTimeout(function(){ if(arCb.checked) toggleAR(); }, 3000);
+      });
   }
   function downloadLog(){
     // Trigger browser download via a temporary <a> element.
