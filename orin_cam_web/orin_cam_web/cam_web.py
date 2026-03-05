@@ -22,7 +22,7 @@ from rclpy.executors import MultiThreadedExecutor
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.qos import qos_profile_sensor_data
 
-from sensor_msgs.msg import CompressedImage, LaserScan, Imu, BatteryState, CameraInfo
+from sensor_msgs.msg import CompressedImage, LaserScan, Imu, BatteryState, CameraInfo, Range
 from nav_msgs.msg import Odometry
 from geometry_msgs.msg import Twist
 from vision_msgs.msg import Detection2DArray
@@ -40,7 +40,9 @@ TOPIC_DET  = "/detections"
 TOPIC_SCAN = "/scan"
 TOPIC_ODOM = "/odom"
 TOPIC_IMU  = "/imu"
-TOPIC_BATT = "/battery_state"
+TOPIC_BATT    = "/battery_state"
+TOPIC_ULTRA_L = "/ultrasonic/left"
+TOPIC_ULTRA_R = "/ultrasonic/right"
 
 HOST = "0.0.0.0"
 PORT = 8080
@@ -165,6 +167,17 @@ class OrinBridge(Node):
             callback_group=_cb
         )
 
+        # Ultrasonic distance sensors (left & right)
+        self._ultra_latest = {"left": None, "right": None}
+        self.sub_ultra_l = self.create_subscription(
+            Range, TOPIC_ULTRA_L, self.cb_ultrasonic_left, qos_profile_sensor_data,
+            callback_group=_cb
+        )
+        self.sub_ultra_r = self.create_subscription(
+            Range, TOPIC_ULTRA_R, self.cb_ultrasonic_right, qos_profile_sensor_data,
+            callback_group=_cb
+        )
+
         self.get_logger().info(f"Subscribing image:      {TOPIC_IMG}")
         self.get_logger().info(f"Subscribing detections: {TOPIC_DET}")
         self.get_logger().info(f"Subscribing scan:       {TOPIC_SCAN}")
@@ -172,6 +185,7 @@ class OrinBridge(Node):
         self.get_logger().info(f"Subscribing imu:        {TOPIC_IMU}")
         self.get_logger().info(f"Subscribing battery:    {TOPIC_BATT}")
         self.get_logger().info(f"Subscribing camera_info:{TOPIC_CAM_INFO}")
+        self.get_logger().info(f"Subscribing ultrasonic: {TOPIC_ULTRA_L}, {TOPIC_ULTRA_R}")
         self.get_logger().info(f"Publishing cmd:         {TOPIC_CMD}")
 
         # publish_cmd at 20 Hz — implements deadman (stops if no recent cmd_vel)
@@ -287,6 +301,16 @@ class OrinBridge(Node):
             "percentage": round(msg.percentage, 1),
             "present":    msg.present,
         })
+
+    def cb_ultrasonic_left(self, msg: Range):
+        r = msg.range
+        self._ultra_latest["left"] = round(r, 3) if (msg.min_range <= r <= msg.max_range) else None
+        _emit("ultrasonic", dict(self._ultra_latest))
+
+    def cb_ultrasonic_right(self, msg: Range):
+        r = msg.range
+        self._ultra_latest["right"] = round(r, 3) if (msg.min_range <= r <= msg.max_range) else None
+        _emit("ultrasonic", dict(self._ultra_latest))
 
     def cb_imu(self, msg: Imu):
         now = time.monotonic()
@@ -487,7 +511,13 @@ def index():
 
     <!-- ── LiDAR panel ── -->
     <div class="card">
-      <div class="k">LiDAR &middot; <code>__TOPIC_SCAN__</code></div>
+      <div class="k" style="display:flex;align-items:center;gap:6px;">
+        <span style="flex:1">LiDAR &middot; <code>__TOPIC_SCAN__</code></span>
+        <button id="lidar-zoom-out" type="button" style="padding:2px 9px;font-size:15px;line-height:1">&#8722;</button>
+        <span id="lidar-zoom-lbl" style="font-size:12px;font-family:monospace;min-width:28px;text-align:center;">1&#215;</span>
+        <button id="lidar-zoom-in" type="button" style="padding:2px 9px;font-size:15px;line-height:1">+</button>
+        <button id="lidar-zoom-reset" type="button" style="padding:2px 7px;font-size:11px">&#8857;</button>
+      </div>
       <canvas id="lidar-canvas"></canvas>
       <div class="k" style="margin-top:6px; font-size:11px; line-height:1.6;">
         <span style="color:#e74c3c">&#9679;</span> close &nbsp;
@@ -551,6 +581,22 @@ def index():
         <span class="pose-val" id="p-wz">&mdash;</span>
       </div>
       <canvas id="compass-canvas" width="120" height="120"></canvas>
+    </div>
+
+    <!-- ── Ultrasonic Sensors ── -->
+    <div class="card" style="grid-column:1/-1;">
+      <div class="k">Ultrasonic Sensors &middot; <code>__TOPIC_ULTRA_L__</code> &amp; <code>__TOPIC_ULTRA_R__</code></div>
+      <canvas id="ultra-canvas" style="display:block;width:100%;height:150px;background:#0d1117;border-radius:6px;"></canvas>
+      <div style="display:flex;gap:40px;justify-content:center;margin-top:10px;">
+        <div style="text-align:center;">
+          <div class="lbl">Left</div>
+          <div class="pose-val" id="ultra-l-val" style="font-size:22px;">&mdash;</div>
+        </div>
+        <div style="text-align:center;">
+          <div class="lbl">Right</div>
+          <div class="pose-val" id="ultra-r-val" style="font-size:22px;">&mdash;</div>
+        </div>
+      </div>
     </div>
 
   </div><!-- .grid -->
@@ -634,6 +680,7 @@ def index():
   const lidarCanvas = document.getElementById("lidar-canvas");
   const lc          = lidarCanvas.getContext("2d");
   let   lastScan    = null;
+  let   lidarZoom   = 1.0;
   let   pose        = { x: 0, y: 0, yaw_deg: 0 };
   const TRAIL_MAX   = 500;
   const trail       = [];   // [{x,y}] in odom frame
@@ -665,7 +712,7 @@ def index():
     }
 
     const rMax  = lastScan.range_max || 5.0;
-    const scale = (sz * 0.44) / rMax;
+    const scale = (sz * 0.44) / rMax * lidarZoom;
 
     // Range rings
     const ringStep = rMax <= 3 ? 0.5 : 1.0;
@@ -740,6 +787,25 @@ def index():
   sock.on("scan", function (data) { lastScan = data; drawLidar(); });
   new ResizeObserver(function () { drawLidar(); }).observe(lidarCanvas);
   drawLidar();
+
+  // ─────────────────────────── LiDAR zoom ──────────────────────────────────
+  const ZOOM_MIN = 0.25, ZOOM_MAX = 8.0;
+  function setLidarZoom(z) {
+    lidarZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
+    document.getElementById("lidar-zoom-lbl").textContent =
+      (lidarZoom < 10 ? lidarZoom.toFixed(1) : lidarZoom.toFixed(0)) + "\u00d7";
+    drawLidar();
+  }
+  document.getElementById("lidar-zoom-in").addEventListener("click",
+    function () { setLidarZoom(lidarZoom * 1.4); });
+  document.getElementById("lidar-zoom-out").addEventListener("click",
+    function () { setLidarZoom(lidarZoom / 1.4); });
+  document.getElementById("lidar-zoom-reset").addEventListener("click",
+    function () { setLidarZoom(1.0); });
+  lidarCanvas.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    setLidarZoom(lidarZoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15));
+  }, { passive: false });
 
   // ─────────────────────────── Compass ─────────────────────────────────────
   const compassCanvas = document.getElementById("compass-canvas");
@@ -959,6 +1025,72 @@ def index():
     keysDown.clear(); desiredLin = 0.0; desiredAng = 0.0; sock.emit("stop");
   });
 
+  // ─────────────────────────── Ultrasonic sensors ──────────────────────────
+  const ultraCanvas = document.getElementById("ultra-canvas");
+  const uc = ultraCanvas.getContext("2d");
+  const ULTRA_MAX_R = 3.5, ULTRA_HALF_FOV = 0.13, ULTRA_SENSOR_ANGLE = Math.PI / 4;
+  function ultraColour(r) {
+    if (r === null || r === undefined) return "rgba(100,100,100,0.5)";
+    if (r < 0.3) return "#e74c3c";
+    if (r < 0.7) return "#f39c12";
+    if (r < 1.5) return "#f1c40f";
+    return "#2ecc71";
+  }
+  function drawUltrasonic(left, right) {
+    var W = ultraCanvas.offsetWidth || 400;
+    if (ultraCanvas.width !== W) { ultraCanvas.width = W; ultraCanvas.height = 150; }
+    var H = ultraCanvas.height, cx = W / 2, cy = H / 2;
+    var scale = (Math.min(W, H) * 0.43) / ULTRA_MAX_R;
+    uc.clearRect(0, 0, W, H);
+    uc.fillStyle = "#0d1117"; uc.fillRect(0, 0, W, H);
+    for (var ri = 1; ri <= ULTRA_MAX_R; ri++) {
+      uc.strokeStyle = "#1e2a3a"; uc.lineWidth = 1;
+      uc.beginPath(); uc.arc(cx, cy, ri * scale, 0, Math.PI * 2); uc.stroke();
+      uc.fillStyle = "#44475a"; uc.font = "9px sans-serif"; uc.textAlign = "left";
+      uc.fillText(ri + "m", cx + ri * scale + 2, cy - 2);
+    }
+    function drawCone(sideAngle, range) {
+      var dir = -Math.PI / 2 + sideAngle;
+      if (range === null || range === undefined) {
+        uc.strokeStyle = "#333"; uc.lineWidth = 1;
+        uc.beginPath(); uc.moveTo(cx, cy);
+        uc.arc(cx, cy, ULTRA_MAX_R * scale, dir - ULTRA_HALF_FOV, dir + ULTRA_HALF_FOV);
+        uc.closePath(); uc.stroke(); return;
+      }
+      var rPx = Math.min(range, ULTRA_MAX_R) * scale;
+      var col = ultraColour(range);
+      uc.beginPath(); uc.moveTo(cx, cy);
+      uc.arc(cx, cy, rPx, dir - ULTRA_HALF_FOV, dir + ULTRA_HALF_FOV);
+      uc.closePath(); uc.fillStyle = col + "55"; uc.fill();
+      uc.strokeStyle = col; uc.lineWidth = 2; uc.stroke();
+      var ex = cx + rPx * Math.cos(dir), ey = cy + rPx * Math.sin(dir);
+      uc.beginPath(); uc.arc(ex, ey, 4, 0, Math.PI * 2);
+      uc.fillStyle = col; uc.fill();
+    }
+    drawCone(-ULTRA_SENSOR_ANGLE, left);
+    drawCone(+ULTRA_SENSOR_ANGLE, right);
+    var R = 10;
+    uc.fillStyle = "#ffffff";
+    uc.beginPath();
+    uc.moveTo(cx, cy - R * 1.5); uc.lineTo(cx - R, cy + R * 0.7);
+    uc.lineTo(cx, cy + R * 0.2); uc.lineTo(cx + R, cy + R * 0.7);
+    uc.closePath(); uc.fill();
+    uc.fillStyle = "#557"; uc.font = "11px sans-serif"; uc.textAlign = "center";
+    uc.fillText("fwd", cx, 13);
+  }
+  new ResizeObserver(function () { drawUltrasonic(null, null); }).observe(ultraCanvas);
+  drawUltrasonic(null, null);
+  sock.on("ultrasonic", function (data) {
+    var l = data.left, r = data.right;
+    var lEl = document.getElementById("ultra-l-val");
+    var rEl = document.getElementById("ultra-r-val");
+    lEl.textContent = (l !== null && l !== undefined) ? l.toFixed(2) + " m" : "\u2014";
+    rEl.textContent = (r !== null && r !== undefined) ? r.toFixed(2) + " m" : "\u2014";
+    lEl.style.color = ultraColour(l);
+    rEl.style.color = ultraColour(r);
+    drawUltrasonic(l, r);
+  });
+
   // ─────────────────────────── Depth Map ────────────────────────────────────
   const depthImg  = document.getElementById("depth-img");
   const depthLive = document.getElementById("depth-live");
@@ -993,15 +1125,17 @@ def index():
 </html>
 """
     return (html
-            .replace("__TOPIC_IMG__",  TOPIC_IMG)
-            .replace("__TOPIC_CMD__",  TOPIC_CMD)
-            .replace("__TOPIC_DET__",  TOPIC_DET)
-            .replace("__TOPIC_SCAN__", TOPIC_SCAN)
-            .replace("__TOPIC_ODOM__", TOPIC_ODOM)
-            .replace("__TOPIC_IMU__",  TOPIC_IMU)
-            .replace("__TOPIC_BATT__", TOPIC_BATT)
-            .replace("__MJPEG_PORT__", str(MJPEG_PORT))
-            .replace("__DEPTH_PORT__", str(DEPTH_PORT)))
+            .replace("__TOPIC_IMG__",     TOPIC_IMG)
+            .replace("__TOPIC_CMD__",     TOPIC_CMD)
+            .replace("__TOPIC_DET__",     TOPIC_DET)
+            .replace("__TOPIC_SCAN__",    TOPIC_SCAN)
+            .replace("__TOPIC_ODOM__",    TOPIC_ODOM)
+            .replace("__TOPIC_IMU__",     TOPIC_IMU)
+            .replace("__TOPIC_BATT__",    TOPIC_BATT)
+            .replace("__TOPIC_ULTRA_L__", TOPIC_ULTRA_L)
+            .replace("__TOPIC_ULTRA_R__", TOPIC_ULTRA_R)
+            .replace("__MJPEG_PORT__",    str(MJPEG_PORT))
+            .replace("__DEPTH_PORT__",    str(DEPTH_PORT)))
 
 
 def _project_lidar_on_depth(depth_jpeg: bytes) -> bytes:
