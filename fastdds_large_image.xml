@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+FastDDS profile for orin_cam_web / orin-detector services.
+
+Problem solved: compressed camera images from the TurtleBot are large enough
+to be fragmented into multiple UDP datagrams.  With BEST_EFFORT QoS the
+subscriber discards the whole message if any fragment is lost, which shows up
+as "sequence size exceeds remaining buffer" errors.
+
+This profile:
+  1. Raises the UDP receive buffer so the OS doesn't drop incoming datagrams
+     before FastDDS even sees them (default is often only 212 KB on Ubuntu).
+  2. Raises max_message_size to 4 MB so FastDDS fragments correctly and the
+     reassembly buffer is large enough for a full compressed frame.
+  3. Enables the UDPv4 transport explicitly so the settings take effect.
+-->
+<profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+
+  <transport_descriptors>
+    <transport_descriptor>
+      <transport_id>large_udp</transport_id>
+      <type>UDPv4</type>
+      <!-- 4 MiB send / receive socket buffers -->
+      <sendBufferSize>4194304</sendBufferSize>
+      <receiveBufferSize>4194304</receiveBufferSize>
+      <!-- 4 MiB max serialised message (covers any compressed frame) -->
+      <maxMessageSize>4194304</maxMessageSize>
+    </transport_descriptor>
+  </transport_descriptors>
+
+  <participant profile_name="orin_cam_participant" is_default_participant="true">
+    <rtps>
+      <userTransports>
+        <transport_id>large_udp</transport_id>
+      </userTransports>
+      <!-- disable the built-in default so only our transport is used -->
+      <useBuiltinTransports>false</useBuiltinTransports>
+    </rtps>
+  </participant>
+
+</profiles>

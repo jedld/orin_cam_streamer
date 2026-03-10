@@ -1,0 +1,26 @@
+[Unit]
+Description=Orin Depth Service (Depth Anything V2 + floor analysis, port 8083)
+Documentation=See orin_cam_web/depth_service.py in this package
+After=network.target
+
+[Service]
+User=joseph
+WorkingDirectory=/home/joseph/turtlebot3_ws/camera_streamer
+Environment="HOME=/home/joseph"
+Environment="TRANSFORMERS_CACHE=/home/joseph/.cache/huggingface"
+# Source tree is prepended to PYTHONPATH so edits take effect on restart — no rebuild needed.
+# To use a TRT engine for 3-5× faster inference, build it once (see depth_service.py)
+# then set:  Environment="DEPTH_ENGINE=/path/to/depth_anything_v2_small.engine"
+ExecStart=/bin/bash -c \
+  "source /opt/ros/humble/setup.bash && \
+   source /home/joseph/turtlebot3_ws/camera_streamer/install/setup.bash && \
+     exec env PYTHONPATH=/home/joseph/turtlebot3_ws/camera_streamer/orin_cam_web:${PYTHONPATH} \
+   python3 -m orin_cam_web.depth_service --port 8083 --floor-fraction 0.30"
+Restart=on-failure
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=orin-depth-service
+
+[Install]
+WantedBy=multi-user.target

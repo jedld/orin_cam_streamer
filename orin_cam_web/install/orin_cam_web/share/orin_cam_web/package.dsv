@@ -4,3 +4,6 @@ source;share/orin_cam_web/hook/pythonpath.sh
 source;share/orin_cam_web/hook/ament_prefix_path.ps1
 source;share/orin_cam_web/hook/ament_prefix_path.dsv
 source;share/orin_cam_web/hook/ament_prefix_path.sh
+source;../../build/orin_cam_web/share/orin_cam_web/hook/pythonpath_develop.ps1
+source;../../build/orin_cam_web/share/orin_cam_web/hook/pythonpath_develop.dsv
+source;../../build/orin_cam_web/share/orin_cam_web/hook/pythonpath_develop.sh

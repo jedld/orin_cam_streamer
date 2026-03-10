@@ -1,0 +1,23 @@
+[Unit]
+Description=Orin Camera Web Streamer (ROS 2)
+Documentation=https://github.com/jedld/ros2_mcp_bridge
+After=network.target time-sync.target
+
+[Service]
+User=joseph
+Environment="HOME=/home/joseph"
+Environment="ROS_DOMAIN_ID=42"
+Environment="FASTRTPS_DEFAULT_PROFILES_FILE=/home/joseph/turtlebot3_ws/camera_streamer/fastdds_large_image.xml"
+# Source tree is symlinked from the build dir (colcon --symlink-install), so
+# edits to orin_cam_web/*.py take effect on restart — no rebuild needed.
+ExecStart=/bin/bash -c \
+  "source /opt/ros/humble/setup.bash && \
+   source /home/joseph/turtlebot3_ws/camera_streamer/install/setup.bash && \
+   ros2 run orin_cam_web cam_web"
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
