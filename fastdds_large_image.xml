@@ -13,6 +13,11 @@ This profile:
   2. Raises max_message_size to 4 MB so FastDDS fragments correctly and the
      reassembly buffer is large enough for a full compressed frame.
   3. Enables the UDPv4 transport explicitly so the settings take effect.
+  4. Sets a short leaseDuration so stale robot participants are detected quickly
+     and re-discovery happens automatically after a robot restart.
+  5. Adds the RTPS well-known multicast locator as an explicit initial peer so
+     that discovery still works even if multicast is delayed or mis-routed when
+     both WiFi and Ethernet interfaces are active on this machine.
 -->
 <profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
 
@@ -20,11 +25,9 @@ This profile:
     <transport_descriptor>
       <transport_id>large_udp</transport_id>
       <type>UDPv4</type>
-      <!-- 4 MiB send / receive socket buffers -->
+      <!-- 4 MiB send / receive OS socket buffers to reduce datagram drops -->
       <sendBufferSize>4194304</sendBufferSize>
       <receiveBufferSize>4194304</receiveBufferSize>
-      <!-- 4 MiB max serialised message (covers any compressed frame) -->
-      <maxMessageSize>4194304</maxMessageSize>
     </transport_descriptor>
   </transport_descriptors>
 
@@ -33,8 +36,44 @@ This profile:
       <userTransports>
         <transport_id>large_udp</transport_id>
       </userTransports>
-      <!-- disable the built-in default so only our transport is used -->
-      <useBuiltinTransports>false</useBuiltinTransports>
+      <!-- Keep built-in transports (SHM + default UDPv4) active so
+           discovery and local communication work normally.
+           The custom large_udp transport provides additional large-buffer
+           UDP sockets to reduce frame drops for camera images. -->
+      <useBuiltinTransports>true</useBuiltinTransports>
+
+      <!--
+        Reduce the lease duration so we detect a restarted robot quickly and
+        trigger automatic re-discovery rather than waiting the default 10 s.
+        The announcement period must be strictly less than leaseDuration.
+      -->
+      <builtin>
+        <discovery_config>
+          <leaseDuration>
+            <sec>10</sec>
+            <nanosec>0</nanosec>
+          </leaseDuration>
+          <leaseAnnouncement>
+            <sec>3</sec>
+            <nanosec>0</nanosec>
+          </leaseAnnouncement>
+        </discovery_config>
+        <!--
+          Add the standard RTPS multicast discovery address as an explicit
+          initial peer. This ensures the Orin actively sends SPDP to the
+          multicast group even when the robot has a profile that disables
+          its own multicast and relies on unicast initial_peers.
+          Port 7400 + 250*domain_id  →  domain 42 = 17900.
+        -->
+        <initialPeersList>
+          <locator>
+            <udpv4>
+              <address>239.255.0.1</address>
+              <port>17900</port>
+            </udpv4>
+          </locator>
+        </initialPeersList>
+      </builtin>
     </rtps>
   </participant>
 

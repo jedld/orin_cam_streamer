@@ -6,6 +6,7 @@ A ROS 2 Python package that serves a browser-based interface for viewing a live 
 
 - **Live MJPEG camera stream** from `/camera/image_raw/compressed`
 - **Real-time IMU display** (roll/pitch/yaw, angular velocity, linear acceleration) via Socket.IO
+- **Offline-capable web UI** — browser-side libraries are served by the web app, so the dashboard works without Internet access
 - **Object detection overlay** — YOLO bounding boxes drawn on the video feed, powered by TensorRT on the Jetson GPU (YOLOv8, YOLO11, YOLO26 supported)
 - **Depth estimation** — Depth Anything V2 monocular depth with floor/obstacle zone analysis via a standalone HTTP service
 - **Teleop controls** — W/A/S/D keyboard, on-screen buttons, and linear/angular sliders — publishes to `/cmd_vel`
@@ -183,6 +184,8 @@ If running locally:
 ```
 http://localhost:8080
 ```
+
+The dashboard does not require Internet access at runtime. Its Socket.IO client bundle is served locally by the same Flask-SocketIO app at `/socket.io/socket.io.js`.
 
 The page shows:
 - **Left panel**: live camera feed with detection bounding boxes overlaid

@@ -7,7 +7,9 @@ After=network.target time-sync.target
 User=joseph
 Environment="HOME=/home/joseph"
 Environment="ROS_DOMAIN_ID=42"
+Environment="RMW_IMPLEMENTATION=rmw_fastrtps_cpp"
 Environment="FASTRTPS_DEFAULT_PROFILES_FILE=/home/joseph/turtlebot3_ws/camera_streamer/fastdds_large_image.xml"
+Environment="FASTDDS_DEFAULT_PROFILES_FILE=/home/joseph/turtlebot3_ws/camera_streamer/fastdds_large_image.xml"
 # Source tree is symlinked from the build dir (colcon --symlink-install), so
 # edits to orin_cam_web/*.py take effect on restart — no rebuild needed.
 ExecStart=/bin/bash -c \
@@ -16,6 +18,7 @@ ExecStart=/bin/bash -c \
    ros2 run orin_cam_web cam_web"
 Restart=on-failure
 RestartSec=5
+TimeoutStopSec=10
 StandardOutput=journal
 StandardError=journal
 
